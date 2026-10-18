@@ -17,6 +17,7 @@ Everything lives in the `templates/` folder of the wiki repository, `https://git
   - `name` is at most 100 characters, `description` at most 500, and there are at most 8 `tags` of at most 32 characters each.
   - `requires`, optional, is the oldest release that can build the template. An older manager shows the template but does not offer to install it.
 - **`templates/<id>.json`** is the build configuration exactly as **Export configuration as JSON** on the Images page saves it: `name`, `description`, `base_image`, `internet`, `script` and an optional `compose` with its parameters and setup script.
+  - A text parameter can carry `pattern`, a regular expression the whole value must match, and `pattern_message`, the expected format the create form shows. Write patterns that Rust's `regex` crate and the browser's `RegExp` with the `u` flag read the same way: `\p{L}` for letters rather than `\w`, which is ASCII in the browser, and no `(?i)` or `\A`. A manager from before pattern support drops both fields when it reads the template, so keep any check the setup script cannot do without.
 - **`templates/<id>.png`** is the template's icon, a PNG of at most 256 by 256 pixels.
 
 The page checks every entry and shows why one cannot be offered instead of hiding it. GitHub serves the files with a five-minute cache.

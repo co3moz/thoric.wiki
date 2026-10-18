@@ -22,7 +22,9 @@
         "type": "text",
         "required": false,
         "secret": false,
-        "default": ""
+        "default": "",
+        "pattern": "[^@\\s]+@[^@\\s]+\\.[^@\\s]+",
+        "pattern_message": "An email address, such as you@example.com"
       }
     ],
     "script": "#!/usr/bin/env bash\nset -euo pipefail\nif [ -n \"$GIT_NAME\" ]; then git config --global user.name \"$GIT_NAME\"; fi\nif [ -n \"$GIT_EMAIL\" ]; then git config --global user.email \"$GIT_EMAIL\"; fi\n",

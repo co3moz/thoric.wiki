@@ -19,7 +19,9 @@
         "type": "text",
         "label": "Project folder",
         "description": "Only when the workspace holds several projects: the folder of the one to use, relative to the workspace, such as MyGame. Empty finds the single project.",
-        "default": ""
+        "default": "",
+        "pattern": "[\\p{L}\\p{N}_ -][\\p{L}\\p{N}_ .-]*(?:/[\\p{L}\\p{N}_ -][\\p{L}\\p{N}_ .-]*)*",
+        "pattern_message": "A folder inside the workspace, such as MyGame or Games/MyGame"
       },
       {
         "name": "UNITY_VERSION",
@@ -99,7 +101,9 @@
         "type": "text",
         "label": "Unity Accelerator",
         "description": "Optional host:port of a Unity Accelerator, such as 192.168.1.20:10080. Imports then download what another editor already imported instead of importing again.",
-        "default": ""
+        "default": "",
+        "pattern": "[A-Za-z0-9.-]+:[0-9]{1,5}",
+        "pattern_message": "host:port, such as 192.168.1.20:10080"
       },
       {
         "name": "UNITY_EDITORS",
@@ -159,7 +163,9 @@
         "type": "text",
         "label": "Unity account email",
         "description": "Needed for serial activation.",
-        "default": ""
+        "default": "",
+        "pattern": "[^@\\s]+@[^@\\s]+\\.[^@\\s]+",
+        "pattern_message": "An email address, such as you@example.com"
       },
       {
         "name": "UNITY_PASSWORD",
@@ -173,7 +179,9 @@
         "type": "text",
         "secret": true,
         "label": "Unity serial (Pro/Plus)",
-        "description": "Needed for serial activation. Find it at id.unity.com > Subscriptions."
+        "description": "Needed for serial activation. Find it at id.unity.com > Subscriptions.",
+        "pattern": "[A-Za-z0-9]{2}(?:-[A-Za-z0-9]{4}){5}",
+        "pattern_message": "The serial as Unity shows it, such as XX-XXXX-XXXX-XXXX-XXXX-XXXX"
       },
       {
         "name": "REACTIVATE",
