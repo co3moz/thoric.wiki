@@ -9,7 +9,7 @@
     {
       "id": "vscode",
       "name": "Visual Studio Code",
-      "description": "Microsoft's code editor with Git. A new container asks for the name and email your commits use.",
+      "description": "Microsoft's code editor with Git. Opens with one click from the panel or the desktop, and code . works in a terminal, without WSL, keyring, sign-in, trust or welcome prompts. A new container asks for the name and email your commits use.",
       "tags": ["development", "editor"]
     },
     {
