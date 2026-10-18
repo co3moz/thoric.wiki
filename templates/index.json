@@ -1,6 +1,12 @@
 {
   "templates": [
     {
+      "id": "chrome",
+      "name": "Google Chrome",
+      "description": "Google Chrome that opens with one click from the panel or the desktop, without first-run, sign-in, default-browser, keyring or Restore pages prompts.",
+      "tags": ["browser", "internet"]
+    },
+    {
       "id": "vscode",
       "name": "Visual Studio Code",
       "description": "Microsoft's code editor with Git. A new container asks for the name and email your commits use.",

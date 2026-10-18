@@ -4,6 +4,7 @@ The **Templates** page of a Bilskirnir dashboard lists the ready-made images kep
 
 | Template | What it builds |
 | --- | --- |
+| `chrome` | Google Chrome as the desktop's browser: the panel's browser button, a desktop icon and links from other applications open it. A new profile skips the welcome, sign-in and default-browser pages, uses Chrome's own password store instead of a keyring, and a container that was stopped does not bring the Restore pages bubble. Signing in stays possible from the profile menu. |
 | `vscode` | Visual Studio Code with Git. A new container asks for the name and email your commits use. |
 | `unity-dev` | Unity Hub, Google Chrome and MCP for Unity for an agent on another machine. The project arrives in a workspace volume after the container exists; `unity-dev prepare` installs the editor version the project names. `unity-dev open` starts the editor with MCP for Unity on `MCP_PORT`, which the manager proxies at `/api/containers/ID/ports/PORT/mcp` for the MCP token. `unity-dev changes` archives what changed. Create the container with that port in its `ports` setting. |
 
