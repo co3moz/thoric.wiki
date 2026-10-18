@@ -1,0 +1,16 @@
+{
+  "templates": [
+    {
+      "id": "vscode",
+      "name": "Visual Studio Code",
+      "description": "Microsoft's code editor with Git. A new container asks for the name and email your commits use.",
+      "tags": ["development", "editor"]
+    },
+    {
+      "id": "unity-dev",
+      "name": "Unity development",
+      "description": "Unity Hub and MCP for Unity for an agent on another machine. The project arrives in a workspace volume after the container exists; unity-dev installs the editor version it names, opens it with MCP for Unity on a proxied port and archives what changed.",
+      "tags": ["development", "games", "unity", "mcp"]
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+The **Templates** page of a Bilskirnir dashboard lists the ready-made images kept in this wiki. **Install** opens **Build image** filled in from the template, so you see its script before anything runs. The browser reads the files directly from the wiki; the manager never fetches them. `TEMPLATES_URL` in an installation's `.env` points the page at another list, or turns it off with `none`.
+
+## Templates
+
+| Template | What it builds |
+| --- | --- |
+| `vscode` | Visual Studio Code with Git. A new container asks for the name and email your commits use. |
+| `unity-dev` | Unity Hub, Google Chrome and MCP for Unity for an agent on another machine. The project arrives in a workspace volume after the container exists; `unity-dev prepare` installs the editor version the project names. `unity-dev open` starts the editor with MCP for Unity on `MCP_PORT`, which the manager proxies at `/api/containers/ID/ports/PORT/mcp` for the MCP token. `unity-dev changes` archives what changed. Create the container with that port in its `ports` setting. |
+
+## Files
+
+Everything lives in the `templates/` folder of the wiki repository, `https://github.com/co3moz/bilskirnir.wiki.git`:
+
+- **`templates/index.json`** lists the templates: `{"templates": [{"id": "...", "name": "...", "description": "...", "tags": ["..."], "requires": "0.5.0"}]}`.
+  - `id` is 1 to 64 lowercase letters, digits and hyphens, starting with a letter or digit, and names the two files below.
+  - `name` is at most 100 characters, `description` at most 500, and there are at most 8 `tags` of at most 32 characters each.
+  - `requires`, optional, is the oldest release that can build the template. An older manager shows the template but does not offer to install it.
+- **`templates/<id>.json`** is the build configuration exactly as **Export configuration as JSON** on the Images page saves it: `name`, `description`, `base_image`, `internet`, `script` and an optional `compose` with its parameters and setup script.
+- **`templates/<id>.png`** is the template's icon, a PNG of at most 256 by 256 pixels.
+
+The page checks every entry and shows why one cannot be offered instead of hiding it. GitHub serves the files with a five-minute cache.
+
+## Adding a template
+
+1. Build the image in Bilskirnir and check that it works, then select **Export configuration as JSON** on the Images page.
+2. Clone the wiki: `git clone https://github.com/co3moz/bilskirnir.wiki.git`.
+3. Save the export as `templates/<id>.json`, add `templates/<id>.png` and an entry in `templates/index.json`.
+4. Commit and push. Wiki pages can also be edited on GitHub, but the `templates/` files only through Git.
