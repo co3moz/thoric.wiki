@@ -17,6 +17,30 @@
       "name": "Unity development",
       "description": "Unity Hub and MCP for Unity for an agent on another machine. The project arrives in a workspace volume after the container exists; unity-dev installs the editor version it names, opens it with MCP for Unity on a proxied port and archives what changed.",
       "tags": ["development", "games", "unity", "mcp"]
+    },
+    {
+      "id": "chrome-mcp",
+      "name": "Chrome with Playwright MCP",
+      "description": "Google Chrome that an agent drives through Playwright MCP, by the page's structure as well as the screen. The agent's Chrome is a profile of its own that opens on the desktop when a tool needs it and keeps its sign-ins in a volume. MCP is served on a port the manager proxies.",
+      "tags": ["browser", "internet", "mcp", "automation"]
+    },
+    {
+      "id": "office",
+      "name": "Office and media",
+      "description": "LibreOffice Writer, Calc, Impress and Draw, GIMP, VLC, Thunderbird and PDF and image viewers, the applications desktop agents are commonly tested on. No first-start dialogs, Office-compatible fonts, and Word, Excel and PowerPoint files saved without asking.",
+      "tags": ["office", "documents", "media", "mail"]
+    },
+    {
+      "id": "blender",
+      "name": "Blender",
+      "description": "Blender, the official LTS build from blender.org. Opens with one click from the panel or the desktop without the splash screen or first-start setup, uses the GPU when the container has one, and blender -b renders from a terminal or an agent's script.",
+      "tags": ["3d", "graphics", "games"]
+    },
+    {
+      "id": "godot",
+      "name": "Godot Engine",
+      "description": "The Godot game engine, the official build from its GitHub release. Opens with one click from the panel or the desktop, and godot runs a project, its tests or a headless export from a terminal or an agent's script.",
+      "tags": ["development", "games", "godot"]
     }
   ]
 }
