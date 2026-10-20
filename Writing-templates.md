@@ -8,6 +8,8 @@ Bilskirnir's desktops are for agents. Every container already gives an agent its
 2. A community server that works against the **running** application, so what the agent does shows on the desktop and a person can watch or take over.
 3. A server that only edits files headlessly: usually not worth a desktop at all.
 
+Language toolchains are the exception: an agent builds and tests through Bilskirnir's own tools, so an environment is published without an MCP server of its own, as [Environments](#environments) below describes.
+
 Skip an application when its server needs a patched build, a GUI step nobody can script, or an application release the container cannot install; write down why in the template's issue or this page's history rather than publishing something fragile. Fast-moving agent command lines that update themselves every few days do not belong in a template either.
 
 ## How a template becomes an image
@@ -38,12 +40,14 @@ LABEL bilskirnir.desktop=true
 | `/workspace`, `/shared` | Owned by the desktop user in the base image; a natural default folder for projects an agent works on. |
 | `/etc/bilskirnir/mcp.d/` | The image's MCP server declarations, written by the build from the template's `mcp`. |
 | `~/.config/bilskirnir/mcp/` | The desktop user's own declarations; a name here replaces the image's. `bilskirnir-mcp add` writes them. |
-| `/tmp`, `/run` | **tmpfs** in a running desktop: everything the build put there is gone. Fine for sockets, pipes and lock files created at run time, never for installed files or state. |
+| `/tmp`, `/run` | **tmpfs** in a running desktop, mounted `noexec`: everything the build put there is gone, and nothing there can be run. Fine for sockets, pipes and lock files created at run time, never for installed files, state or programs a tool builds and runs; use `/var/tmp` for those. |
 | `/run/desktop` | `XDG_RUNTIME_DIR`. PulseAudio listens on `/run/desktop/pulse/native` (`PULSE_SERVER`). |
 | `/opt/<app>` | Vendor tarballs and extracted AppImages, versioned folder plus a symlink. |
 | `/usr/local/bin/<tool>` | Wrappers and the commands a declaration names (`blender-mcp`, `chrome-mcp`). |
 | `/usr/local/lib/<tool>/` | Helper scripts such as a gate. |
-| `/opt/node` | The shared Node.js install of the templates that need Node (chrome-mcp and later ones), linked into `/usr/local/bin`. |
+| `/opt/node` | The shared Node.js install of the templates that need Node (chrome-mcp and later ones, and the `node` environment), linked into `/usr/local/bin`. |
+| `/opt/vscode-extensions` | VS Code extensions and settings files that environments leave for `vscode`, installed by `install_vscode_extensions` (see [Environments](#environments)). |
+| `PATH` | `/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin` in the manager's command and terminal tools, which read no profile; the manager adds `~/.local/bin` and `~/bin` in front only for MCP servers. |
 | `/etc/xdg/xfce4/panel/default.xml` | The bottom panel of new desktops. Launchers are added with `add_panel_launcher` (below). |
 | `/etc/xdg/mimeapps.list`, `/etc/xdg/xfce4/helpers.rc` | Default applications; append your own lines, never replace the file. |
 | `~/Desktop/*.desktop` | Desktop icons; the executable bit makes xfdesktop trust them without a dialog. |
@@ -180,12 +184,26 @@ Other variations:
 - **The setup runs again** after a reset or a retry: skip what is already there (`ollama list` before `ollama pull`).
 - **A compose's `timeout_seconds` is at most 3500** on Bilskirnir 0.5.0; the release that raises it to 7200 seconds is the one a longer setup must name in `requires`. The dashboard's readers accept any number, so a template over the limit installs fine and fails only when the manager builds it.
 
+## Environments
+
+A language toolchain is the one kind of template published without an MCP server of its own: an agent builds and tests through Bilskirnir's terminal, command and file tools, and the template's index entry carries `"kind": "environment"`, so the Templates page shows it apart from the applications. An environment is meant to be merged with an application, most often `vscode`, so it has to be merge-safe with every template and gets no panel launcher, desktop icon or compose unless it really needs one.
+
+- **Every command in `/usr/local/bin`.** The manager's command tool runs `bash -e` on the script it is given, and its terminal tool starts `bash --noprofile --norc -i`; both have only the image's `PATH` (`/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`) and read no `profile.d`, `bash.bashrc` or `/etc/environment`. Link the toolchain's commands there, or put a small wrapper there when the command needs a variable (`dotnet` turns off telemetry and the first-run banner, rustup's proxies need `RUSTUP_HOME`, `go` needs `GOTMPDIR`). A link is enough when the tool finds its home from its own real path (Go, the JDK, Maven, Gradle, npm).
+- **Commands a user installs** go where that user can write: npm's global folder is root's, so `~/.npmrc` points `npm install -g` at `~/.local`; uv's tools land in `~/.local/bin`; Cargo, Go and .NET keep their own `~/.cargo/bin`, `~/go/bin` and `~/.dotnet/tools`. Desktop terminals start non-login shells, which read `/etc/bash.bashrc`, so each environment adds its folder to `PATH` there with a line other templates can repeat (`grep -qxF` before appending).
+- **`/tmp` cannot run programs.** The manager mounts it `rw,nosuid,size=512m`, to which Docker adds `noexec`, so anything a tool builds into `/tmp` and then runs fails with "permission denied" (`go test`, `go run`). Point such tools at `/var/tmp` or a folder in the home. A build container has an ordinary `/tmp`, so this shows only in a running desktop.
+- **Shared installs.** Node.js is `/opt/node` for every template that needs it: keep a release of the same major line already there, and put tools such as pnpm in folders of their own, since another template may replace `/opt/node` after yours. `unity-dev` puts uv straight into `/usr/local/bin`, so `python` does the same rather than linking, and a merged image has one uv from whichever template ran last.
+- **Code intelligence comes from `vscode`.** Merged with `vscode`, the vscode MCP server's diagnostics, symbols, references and renames come from VS Code's language support. VS Code has TypeScript and JavaScript built in; for any other language it needs that language's extension, and without one `get_diagnostics` answers that every file is clean, which misleads an agent. So an environment brings its language's extension:
+  - Pinned, from Open VSX checked against the `.sha256` it serves (or a GitHub release's digest when Open VSX has only nightly builds), and saved as `/opt/vscode-extensions/<publisher>.<name>.vsix`. Settings it needs (never fetch tools, no telemetry question, the JDK or runtime to use) go beside it as `/opt/vscode-extensions/<environment>.settings.json`.
+  - Then the script calls `install_vscode_extensions`, a function the `vscode` template and every environment carry in the same words: when VS Code is in the image it installs each waiting extension into `/etc/skel` and the desktop user's home, once per version, with `--do-not-include-pack-dependencies` so an extension pack cannot pull unpinned extensions from the Marketplace, and merges the settings files into each home's `settings.json` without replacing a value; without VS Code it does nothing, and the `vscode` template runs it after its own extension. Either merge order therefore ends with the extension installed, and running a script twice installs nothing twice. Never create a `settings.json` before `vscode` runs: it writes its own defaults only into a missing file.
+  - Nothing may download at run time: pick the extension's mode whose server is bundled, point it at the image's toolchain (`java.jdt.ls.java.home`, the .NET Install Tool's `existingDotnetPath`), and turn off whatever fetches tools or servers (`go.toolsManagement`, OmniSharp). Check it with the desktop offline.
+- **Check offline through the command tool**, as below: a project created, built and tested as the desktop user in a desktop without a network.
+
 ## Checking a template before publishing
 
 Build and run it the way the manager does, then drive its server the way the manager does. On a machine with Docker:
 
 1. **Build** with the Dockerfile above under a private tag, from the same base image, with `--network default`.
-2. **Start a desktop** like the manager: `--security-opt seccomp=desktop/seccomp.json` from the Bilskirnir repository, `--tmpfs /run --tmpfs /tmp`, `--shm-size 1g`, `-e DESKTOP_GPU=false`, no network unless the test needs it, and wait for the container's health to be `healthy`. For the GPU add `-e DESKTOP_GPU=true --gpus all --device /dev/dxg --mount type=bind,src=/usr/lib/wsl,dst=/usr/lib/wsl,readonly` on a WSL host.
+2. **Start a desktop** like the manager: `--security-opt seccomp=desktop/seccomp.json` from the Bilskirnir repository, `--tmpfs /run:rw,nosuid,size=128m --tmpfs /tmp:rw,nosuid,size=512m` (Docker adds `noexec`), `--shm-size 1g`, `-e DESKTOP_GPU=false`, no network unless the test needs it, and wait for the container's health to be `healthy`. For the GPU add `-e DESKTOP_GPU=true --gpus all --device /dev/dxg --mount type=bind,src=/usr/lib/wsl,dst=/usr/lib/wsl,readonly` on a WSL host.
 3. **Speak MCP over `docker exec`** with exactly the user, folder and variables above, line by line JSON-RPC: `initialize`, `notifications/initialized`, `tools/list`, then real tool calls. Check, in order:
    - the tool list arrives while the application is closed, and the application is still closed afterwards;
    - the first tool call opens the application on the desktop and does real work in it (create a part, run an algorithm, read the open page), the second reuses it;
@@ -220,7 +238,18 @@ print([tool["name"] for tool in rpc(2, "tools/list")["result"]["tools"]])
 print(rpc(3, "tools/call", {"name": "get_objects_summary", "arguments": {}})["result"])
 server.stdin.close(); server.wait(timeout=30)
 ```
-5. **Validate the JSON** with the dashboard's own readers (`readTemplateList` and `readBuildConfig` in `web/src/lib/`) so the Templates page accepts the files, and merge it with another template once to see that both still build. The readers do not check every limit the manager enforces at build time: compare the compose and the declarations with `src/compose.rs`, `src/compose/parameters.rs` and `src/desktop_mcp/registry.rs` (timeouts, parameter names and their reserved prefixes, label and description lengths, a pattern the default must match, server names and variables), or build the template once in a real manager.
+5. **For an environment**, step 3 is the manager's command tool instead: pipe a check script into exactly its command line, as the desktop user, in a desktop without a network, and create, build, test and run a project there the way an agent would (`npm test`, `uv run`, `dotnet run`, `cargo clippy`, `go test`, `gradle build --offline`):
+
+   ```bash
+   docker exec -i --user 1001:1001 --workdir /home/desktop --env HOME=/home/desktop --env DISPLAY=:0 \
+     --env PULSE_SERVER=unix:/run/desktop/pulse/native --env XDG_RUNTIME_DIR=/run/desktop \
+     CONTAINER timeout --signal=TERM --kill-after=5s 600s bash -c \
+     'script=$(mktemp /tmp/bilskirnir-exec.XXXXXX) && cat >"$script" && exec 3<"$script" && rm -f -- "$script" && exec bash -e /dev/fd/3 </dev/null' \
+     < check.sh
+   ```
+
+   Then merge it with `vscode` in both orders, and with every template that shares a folder with it, and run the same check in the merged images. In both merges, with the desktop offline, open a file of the language with a deliberate error through `vscode-mcp mcp` (`open_files`, then `get_diagnostics` until the error appears; a language server can take a minute to start) and confirm the error comes back. When it does not, `~/.config/Code/logs/*/window1/exthost/exthost.log` says why an extension did not activate.
+6. **Validate the JSON** with the dashboard's own readers (`readTemplateList` and `readBuildConfig` in `web/src/lib/`) so the Templates page accepts the files, and merge it with another template once to see that both still build. The readers do not check every limit the manager enforces at build time: compare the compose and the declarations with `src/compose.rs`, `src/compose/parameters.rs` and `src/desktop_mcp/registry.rs` (timeouts, parameter names and their reserved prefixes, label and description lengths, a pattern the default must match, server names and variables), or build the template once in a real manager.
 
 ## Lessons from the published templates
 
@@ -236,19 +265,25 @@ What each template had to solve, so the next one does not find it again. The scr
 - **`kicad`**: KiCad 10's setup wizard blocks the IPC API until `kicad_common.json`, all three global library tables (including an empty `design-block-lib-table`) and the update and data collection answers exist. The API socket is `/tmp/kicad/api.sock`; a second KiCad serves on another socket that Konnect does not look for, so one KiCad at a time. Live board tools need the board open in the standalone PCB editor.
 - **`ollama`**: the Linux archive carries the CUDA libraries. A first CUDA model load took about 20 seconds, close to houtini-lm's 30 second limit, so the gate loads the default model before passing the first call on. Ollama lists models alphabetically, so the setup names the default chat and embedding models explicitly.
 - **`audacity`**: Audacity 4 has no scripting pipe; stay on 3.7. Audacity enables `mod-script-pipe` only when its path and modification time in `audacity.cfg` match the file, and shows its update dialog again unless the config carries the installed version, so the wrapper writes both before every start. Any message box blocks the pipe until someone closes it: agents select a track and region before generating or applying effects.
+- **`node`**: keeps a Node.js 24 that another template put in `/opt/node` and installs pnpm and Yarn into folders of their own, so either merge order ends with one Node.js and both package managers. `~/.npmrc` with `prefix=${HOME}/.local` lets the desktop user's `npm install -g` work.
+- **`python`**: Ubuntu's Python with uv; `python-is-python3` gives the `python` command scripts expect, and build-essential with python3-dev builds packages that have no wheel. basedpyright's extension refuses to activate without Microsoft's Python extension ("Python extension is not installed or is disabled" in the extension host log), so both are installed, the Python extension with `python.languageServer` set to `None` and its pack (Pylance and the rest) left out.
+- **`dotnet`**: the SDK's settings are environment variables only, so `/usr/local/bin/dotnet` is a wrapper that sets them; `/etc/dotnet/install_location` lets a built program's apphost find `/opt/dotnet` without `DOTNET_ROOT`. Microsoft's C# extension is not on Open VSX; its open build there (`muhammad-sammy.csharp`, linux-x64) bundles the Roslyn language server, which targets .NET 10 with major roll-forward, but defaults to OmniSharp, which it would download, so `dotnet.server.useOmnisharp` is off and the .NET Install Tool's `existingDotnetPath` points the extension at `/opt/dotnet/dotnet`. Diagnostics came back offline.
+- **`rust`**: rustup installs system-wide with `RUSTUP_HOME=/opt/rust/rustup CARGO_HOME=/opt/rust/cargo`; the proxies need `RUSTUP_HOME` at run time, so every proxy gets a wrapper in `/usr/local/bin`, and the rustup home belongs to the desktop user so a project's toolchain or target can be added. rustc links with `cc`, so build-essential comes along. Open VSX has only rust-analyzer's nightly builds; the weekly release's `rust-analyzer-linux-x64.vsix` comes from GitHub with its digest. `cargo check` runs on save, so a check saves the file (`execute_command` with `workbench.action.files.save`) before asking for diagnostics.
+- **`go`**: `go test` and `go run` failed with "permission denied" in a desktop although the build's own check passed, because the desktop's `/tmp` is `noexec`; the `go` wrapper sets `GOTMPDIR=/var/tmp`. The Go extension finds gopls in `/usr/local/bin`; left at its defaults it would offer to install staticcheck for linting on save and govulncheck, so `go.lintOnSave` and `go.diagnostic.vulncheck` are off along with tool updates.
+- **`java`**: Temurin from Adoptium's GitHub release; Maven and Gradle find the JDK from the real path of the `java` link, so no `JAVA_HOME` is needed. A Gradle build with only the built-in `java` plugin runs offline, which makes a good check; Maven needs its plugins from Maven Central first. Red Hat's Java extension 1.58 needs JDK 25 or newer for its language server; the universal package has no Java of its own and uses `java.jdt.ls.java.home`, and a single `.java` file in a folder without a build file gets diagnostics too.
 - **`unity-dev`**: the editor is installed per project version at run time into a volume, not into the image, and the project arrives after the container exists (a transfer link into the workspace volume, or an upload without one).
 
 ## Files and publishing
 
 - `templates/<id>.json` has the shape **Export configuration as JSON** saves: `name`, `description` (shown on the short Install form, so say what the image does and what the agent gets), `base_image`, `internet`, `script`, an optional `compose` (`parameters`, `script`, `root`, `timeout_seconds`) and optional `mcp` (each `name` plus the declaration).
-- `templates/index.json` gets an entry with `id`, `name`, a `description` of at most 500 characters, up to 8 `tags` (add `mcp` when the template declares servers), `"requires": "0.5.0"` or later when it declares MCP servers, and `mcp` naming them.
+- `templates/index.json` gets an entry with `id`, `name`, a `description` of at most 500 characters, up to 8 `tags` (add `mcp` when the template declares servers, `toolchain` for a language toolchain), `"kind": "environment"` for an environment, `"requires": "0.5.0"` or later when it declares MCP servers, and `mcp` naming them.
 - `templates/<id>.png` is a 256 by 256 icon in the list's style: a rounded square of one colour with a white pictogram, no application logo.
 - Add a row to the table on [[Templates]] saying what the image contains, what its MCP server offers, how the application opens, and anything a user must know (a version variable at the top of the script, a tool that is text-only, a limitation without the GPU).
 - Keep each file's line endings as they are, commit and push. GitHub serves the files with a five-minute cache; fetch them back from `raw.githubusercontent.com/wiki/co3moz/bilskirnir/templates/` to confirm.
 
 ## Checklist
 
-1. The application has an MCP server that drives the running application, pinned to a release.
+1. The application has an MCP server that drives the running application, pinned to a release; or the template is an environment, a language toolchain, marked `"kind": "environment"`, whose commands work from the command tool offline and in merges with `vscode` and with the templates that share its folders.
 2. The script follows the habits above: pinned and checked downloads, no snaps, no run-time downloads, no first-start dialogs, every home, launchers, idempotent and merge-safe edits, a clean image.
 3. The server answers `tools/list` without opening the application, opens it on the first call, reopens it after it is closed, writes only protocol to stdout, exits with stdin and listens on loopback only.
 4. Fixed ports do not collide with the table above, which is updated.

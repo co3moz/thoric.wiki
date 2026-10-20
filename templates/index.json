@@ -99,6 +99,48 @@
       "tags": ["audio", "media", "mcp"],
       "requires": "0.5.0",
       "mcp": ["audacity"]
+    },
+    {
+      "id": "node",
+      "name": "Node.js",
+      "description": "Node.js 24 LTS with npm, pnpm and Yarn for building and testing JavaScript and TypeScript, in the /opt/node other templates share. An environment to merge with an application: no MCP server of its own, since an agent works through Bilskirnir's terminal, command and file tools, and merged with vscode it gets VS Code's TypeScript and JavaScript code intelligence through the vscode MCP server.",
+      "tags": ["javascript", "typescript", "toolchain"],
+      "kind": "environment"
+    },
+    {
+      "id": "python",
+      "name": "Python with uv",
+      "description": "Python 3.12 from Ubuntu with uv, Astral's project and package manager, and the headers and compiler for packages without wheels. An environment to merge with an application: no MCP server of its own, since an agent creates environments, installs, runs and tests through Bilskirnir's terminal, command and file tools, and merged with vscode it gets Python code intelligence from basedpyright through the vscode MCP server.",
+      "tags": ["python", "toolchain"],
+      "kind": "environment"
+    },
+    {
+      "id": "dotnet",
+      "name": ".NET SDK",
+      "description": "The .NET 10 SDK, Microsoft's build checked against its SHA-512, for building, testing and running C#, F# and Visual Basic, without telemetry or first-run prompts. An environment to merge with an application: no MCP server of its own, since an agent restores, builds and tests through Bilskirnir's terminal, command and file tools, and merged with vscode it gets C# code intelligence from C# for VS Code through the vscode MCP server.",
+      "tags": ["csharp", "dotnet", "toolchain"],
+      "kind": "environment"
+    },
+    {
+      "id": "rust",
+      "name": "Rust",
+      "description": "Rust 1.99 through rustup, with Cargo, Clippy, rustfmt, rust-analyzer, the standard library's sources and the C toolchain Rust links with. An environment to merge with an application: no MCP server of its own, since an agent builds, lints and tests through Bilskirnir's terminal, command and file tools, and merged with vscode it gets Rust code intelligence from rust-analyzer through the vscode MCP server.",
+      "tags": ["rust", "toolchain"],
+      "kind": "environment"
+    },
+    {
+      "id": "go",
+      "name": "Go",
+      "description": "Go 1.27 and gopls, checked against their published checksums, for building and testing Go modules, set up so go run and go test work although a desktop's /tmp cannot run programs. An environment to merge with an application: no MCP server of its own, since an agent builds, vets and tests through Bilskirnir's terminal, command and file tools, and merged with vscode it gets Go code intelligence from gopls through the vscode MCP server.",
+      "tags": ["go", "toolchain"],
+      "kind": "environment"
+    },
+    {
+      "id": "java",
+      "name": "Java (Temurin JDK)",
+      "description": "Eclipse Temurin JDK 25, the current long-term support release, with Maven and Gradle, each checked against its published checksum, for building and testing Java and other JVM projects. An environment to merge with an application: no MCP server of its own, since an agent builds and tests through Bilskirnir's terminal, command and file tools, and merged with vscode it gets Java code intelligence from Red Hat's Java extension through the vscode MCP server.",
+      "tags": ["java", "jvm", "toolchain"],
+      "kind": "environment"
     }
   ]
 }
