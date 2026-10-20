@@ -1,4 +1,4 @@
-The **Templates** page of a Bilskirnir dashboard lists the ready-made images kept in this wiki. **Install** opens **Build image** filled in from the template, so you see its script before anything runs. The browser reads the files directly from the wiki; the manager never fetches them. `TEMPLATES_URL` in an installation's `.env` points the page at another list, or turns it off with `none`.
+The **Templates** page of a Bilskirnir dashboard lists the ready-made images kept in this wiki. **Install** opens a short **Build image** form that asks for a name and a base image and shows the template's description, icon and MCP servers; its **Advanced editing** shows the script, which runs as root, before anything is built. The browser reads the files directly from the wiki; the manager never fetches them. `TEMPLATES_URL` in an installation's `.env` points the page at another list, or turns it off with `none`.
 
 ## Templates
 
@@ -34,6 +34,8 @@ Everything lives in the `templates/` folder of the wiki repository, `https://git
 The page checks every entry and shows why one cannot be offered instead of hiding it. GitHub serves the files with a five-minute cache.
 
 ## Adding a template
+
+[[Writing templates|Writing-templates]] is the full manual: what a template must offer to be published, the container's folders, how the manager runs MCP servers, the gate pattern, the scripting habits and the checks before publishing. The short version:
 
 1. Build the image in Bilskirnir and check that it works, then select **Export configuration as JSON** on the Images page.
 2. Clone the wiki: `git clone https://github.com/co3moz/bilskirnir.wiki.git`.
