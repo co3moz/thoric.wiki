@@ -15,7 +15,7 @@
     {
       "id": "unity-dev",
       "name": "Unity development",
-      "description": "Unity Hub and MCP for Unity for an agent on another machine. The project arrives in a workspace volume after the container exists; unity-dev installs the editor version it names, opens it with MCP for Unity, which the container's MCP endpoint offers to the agent, and archives what changed.",
+      "description": "Unity Hub and MCP for Unity for an agent on another machine. The project arrives after the container exists, in a workspace volume or without one; unity-dev installs the editor version it names, opens it with MCP for Unity, which the container's MCP endpoint offers to the agent, and archives what changed.",
       "tags": ["development", "games", "unity", "mcp"],
       "requires": "0.5.0",
       "mcp": ["unity"]
