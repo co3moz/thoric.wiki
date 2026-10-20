@@ -15,14 +15,18 @@
     {
       "id": "unity-dev",
       "name": "Unity development",
-      "description": "Unity Hub and MCP for Unity for an agent on another machine. The project arrives in a workspace volume after the container exists; unity-dev installs the editor version it names, opens it with MCP for Unity on a proxied port and archives what changed.",
-      "tags": ["development", "games", "unity", "mcp"]
+      "description": "Unity Hub and MCP for Unity for an agent on another machine. The project arrives in a workspace volume after the container exists; unity-dev installs the editor version it names, opens it with MCP for Unity, which the container's MCP endpoint offers to the agent, and archives what changed.",
+      "tags": ["development", "games", "unity", "mcp"],
+      "requires": "0.5.0",
+      "mcp": ["unity"]
     },
     {
       "id": "chrome-mcp",
       "name": "Chrome with Playwright MCP",
-      "description": "Google Chrome that an agent drives through Playwright MCP, by the page's structure as well as the screen. The agent's Chrome is a profile of its own that opens on the desktop when a tool needs it and keeps its sign-ins in a volume. MCP is served on a port the manager proxies.",
-      "tags": ["browser", "internet", "mcp", "automation"]
+      "description": "Google Chrome that an agent drives through Playwright MCP, by the page's structure as well as the screen. The agent's Chrome is a profile of its own that opens on the desktop when a tool needs it and keeps its sign-ins in a volume. The image declares the server, so the container's MCP endpoint offers Playwright's tools; nothing is published on a port.",
+      "tags": ["browser", "internet", "mcp", "automation"],
+      "requires": "0.5.0",
+      "mcp": ["playwright"]
     },
     {
       "id": "office",
