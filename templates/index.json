@@ -51,6 +51,54 @@
       "name": "Godot Engine",
       "description": "The Godot game engine, the official build from its GitHub release. Opens with one click from the panel or the desktop, and godot runs a project, its tests or a headless export from a terminal or an agent's script.",
       "tags": ["development", "games", "godot"]
+    },
+    {
+      "id": "firefox",
+      "name": "Firefox with DevTools MCP",
+      "description": "Firefox ESR with Mozilla's Firefox DevTools MCP server. An agent drives a Firefox profile of its own by page snapshots, clicks and forms, and reads its console, network, debugger and profiler. It opens on the desktop with the first tool that needs it, and signing in there by hand gives the agent the same session. The image declares the server, so the container's MCP endpoint offers its tools; nothing is published on a port.",
+      "tags": ["browser", "internet", "mcp", "automation"],
+      "requires": "0.5.0",
+      "mcp": ["firefox"]
+    },
+    {
+      "id": "freecad",
+      "name": "FreeCAD",
+      "description": "FreeCAD, the official release from GitHub, with the FreeCAD MCP server. Opens with one click from the panel or the desktop without the first-start setup, and freecadcmd runs scripts from a terminal. The image declares the server, so the container's MCP endpoint offers its tools for parts, Python in FreeCAD, headless scripts and views; FreeCAD opens with the first tool that needs it.",
+      "tags": ["cad", "3d", "engineering", "mcp"],
+      "requires": "0.5.0",
+      "mcp": ["freecad"]
+    },
+    {
+      "id": "kicad",
+      "name": "KiCad",
+      "description": "KiCad 10 with its libraries and Konnect, an MCP server for KiCad. Opens with one click without first-start questions, with KiCad's API on, so an agent places footprints and routes tracks in the PCB editor open on the desktop with KiCad's own undo, edits schematics, runs ERC and DRC and exports Gerbers. The image declares the server, so the container's MCP endpoint offers its tools.",
+      "tags": ["electronics", "pcb", "cad", "mcp"],
+      "requires": "0.5.0",
+      "mcp": ["kicad"]
+    },
+    {
+      "id": "qgis",
+      "name": "QGIS",
+      "description": "QGIS from Ubuntu's archive with the QGIS MCP server. Opens with one click from the panel or the desktop without fetching news, and qgis_process runs algorithms from a terminal. The image declares the server, so the container's MCP endpoint offers its tools for layers, processing, styles, rendering, layouts and PyQGIS; QGIS opens with the first tool that needs it.",
+      "tags": ["gis", "maps", "data", "mcp"],
+      "requires": "0.5.0",
+      "mcp": ["qgis"]
+    },
+    {
+      "id": "ollama",
+      "name": "Ollama local models",
+      "description": "Ollama serving local language models in the container, with houtini-lm as its MCP server: an agent hands chat, code and embedding work to a local model. The setup pulls the models it names into a volume, Ollama starts with the first tool that needs it, and a GPU container runs the models through CUDA.",
+      "tags": ["ai", "llm", "mcp"],
+      "requires": "0.5.0",
+      "mcp": ["ollama"]
+    },
+    {
+      "id": "audacity",
+      "name": "Audacity",
+      "description": "Audacity 3.7 with Audacity-MCP: an agent imports, generates, edits, cleans up, analyses and exports audio in the Audacity on the desktop through its scripting pipe. Opens without splash, update or cloud prompts; the image declares the server, so the container's MCP endpoint offers its tools, and Audacity opens with the first tool that needs it.",
+      "tags": ["audio", "media", "mcp"],
+      "requires": "0.5.0",
+      "mcp": ["audacity"]
     }
   ]
 }
