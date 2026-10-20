@@ -37,8 +37,10 @@
     {
       "id": "blender",
       "name": "Blender",
-      "description": "Blender, the official LTS build from blender.org. Opens with one click from the panel or the desktop without the splash screen or first-start setup, uses the GPU when the container has one, and blender -b renders from a terminal or an agent's script.",
-      "tags": ["3d", "graphics", "games"]
+      "description": "Blender, the official LTS build from blender.org, with Blender's own MCP server. Opens with one click from the panel or the desktop without the splash screen or first-start setup, uses the GPU when the container has one, and blender -b renders from a terminal or an agent's script. The image declares the server, so the container's MCP endpoint offers its tools; Blender opens with the first tool that needs it.",
+      "tags": ["3d", "graphics", "games", "mcp"],
+      "requires": "0.5.0",
+      "mcp": ["blender"]
     },
     {
       "id": "godot",
