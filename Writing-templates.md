@@ -178,6 +178,7 @@ Other variations:
 - **Keep the image lean:** `apt-get install --no-install-recommends`, `apt-get clean`, `rm -rf /var/lib/apt/lists/* /root/.cache /root/.npm` and every downloaded archive.
 - Container values go to the compose, never into the image: an account, a token (`"secret": true`, then `${NAME}` in the declaration's `env`), a model name, a project path. A volume parameter with `"new_volume": true` keeps data such as downloaded models, a project or a browser profile across resets: each container gets a volume of its own unless the form picks an existing one. Leave such a parameter **not required**, so the form also offers **No volume**, and make the setup work without it (the folder then lives in the container until a reset). The default project folder is `~/workspace`, which `vscode` and `unity-dev` share.
 - **The setup runs again** after a reset or a retry: skip what is already there (`ollama list` before `ollama pull`).
+- **A compose's `timeout_seconds` is at most 3500** on Bilskirnir 0.5.0; the release that raises it to 7200 seconds is the one a longer setup must name in `requires`. The dashboard's readers accept any number, so a template over the limit installs fine and fails only when the manager builds it.
 
 ## Checking a template before publishing
 
@@ -219,7 +220,7 @@ print([tool["name"] for tool in rpc(2, "tools/list")["result"]["tools"]])
 print(rpc(3, "tools/call", {"name": "get_objects_summary", "arguments": {}})["result"])
 server.stdin.close(); server.wait(timeout=30)
 ```
-5. **Validate the JSON** with the dashboard's own readers (`readTemplateList` and `readBuildConfig` in `web/src/lib/`) so the Templates page accepts the files, and merge it with another template once to see that both still build.
+5. **Validate the JSON** with the dashboard's own readers (`readTemplateList` and `readBuildConfig` in `web/src/lib/`) so the Templates page accepts the files, and merge it with another template once to see that both still build. The readers do not check every limit the manager enforces at build time: compare the compose and the declarations with `src/compose.rs`, `src/compose/parameters.rs` and `src/desktop_mcp/registry.rs` (timeouts, parameter names and their reserved prefixes, label and description lengths, a pattern the default must match, server names and variables), or build the template once in a real manager.
 
 ## Lessons from the published templates
 
