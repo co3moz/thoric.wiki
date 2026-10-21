@@ -1,12 +1,6 @@
 {
   "templates": [
     {
-      "id": "chrome",
-      "name": "Google Chrome",
-      "description": "Google Chrome that opens with one click from the panel or the desktop, without first-run, sign-in, default-browser, keyring or Restore pages prompts.",
-      "tags": ["browser", "internet"]
-    },
-    {
       "id": "vscode",
       "name": "Visual Studio Code",
       "description": "Microsoft's code editor with Git and the VS Code MCP Bridge. Opens with one click from the panel or the desktop, and code . works in a terminal, without WSL, keyring, sign-in, trust or welcome prompts. The container's MCP endpoint gives an agent the editor's diagnostics, symbols, references, renames and commands; VS Code opens with the first tool that needs it. A new container asks for the name and email your commits use.",
