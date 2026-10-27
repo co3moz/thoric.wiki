@@ -172,17 +172,42 @@ Other variations:
   | 2828, 9333 | `firefox` | Firefox's Marionette and WebDriver BiDi, for the agent's profile |
   | 4242 | `kicad` | KiCad's own cross-probing port, while the PCB editor runs |
   | 8080 | `unity-dev` | MCP for Unity inside the editor |
+  | 8089 | `reverse-engineering` | GhidraMCP's plug-in in Ghidra, beside its Unix socket |
+  | 8642 | `reverse-engineering` | angr-management's MCP server, while angr-management runs |
+  | 8650 | `reverse-engineering` | JADX AI MCP's plug-in in jadx-gui |
   | 8765 to 8774 | `office` | Thunderbird MCP's add-on (the first free one) |
   | 9222 | `chrome-mcp` | Chrome's DevTools, for the agent's profile |
   | 9875 | `freecad` | FreeCAD MCP's add-on (hard-coded in the server) |
   | 9876 | `blender` | Blender MCP's add-on |
   | 9878 | `qgis` | QGIS MCP's plug-in |
   | 11434 | `ollama` | Ollama, plus its runners on ephemeral ports |
-  | none | `vscode`, `kicad`, `audacity` | Unix sockets and FIFOs: `~/.local/share/yutengjing-vscode-mcp/`, `/tmp/kicad/api.sock`, `/tmp/audacity_script_pipe.*` |
+  | none | `vscode`, `kicad`, `audacity`, `reverse-engineering` | Unix sockets and FIFOs: `~/.local/share/yutengjing-vscode-mcp/`, `/tmp/kicad/api.sock`, `/tmp/audacity_script_pipe.*`, `$XDG_RUNTIME_DIR/ghidra-mcp/`, and QEMU's QMP, serial and GDB sockets in `~/.local/state/qemu-mcp/` |
 - **Keep the image lean:** `apt-get install --no-install-recommends`, `apt-get clean`, `rm -rf /var/lib/apt/lists/* /root/.cache /root/.npm` and every downloaded archive.
 - Container values go to the compose, never into the image: an account, a token (`"secret": true`, then `${NAME}` in the declaration's `env`), a model name, a project path. A volume parameter with `"new_volume": true` keeps data such as downloaded models, a project or a browser profile across resets: each container gets a volume of its own unless the form picks an existing one. Leave such a parameter **not required**, so the form also offers **No volume**, and make the setup work without it (the folder then lives in the container until a reset). The default project folder is `~/workspace`, which `vscode` and `unity-dev` share.
 - **The setup runs again** after a reset or a retry: skip what is already there (`ollama list` before `ollama pull`).
 - **A compose's `timeout_seconds` is at most 3500** on Thoric 0.5.0; the release that raises it to 7200 seconds is the one a longer setup must name in `requires`. The dashboard's readers accept any number, so a template over the limit installs fine and fails only when the manager builds it.
+- **Java takes its home from the user's passwd entry, not from `$HOME`.** A Java application run at build time with a scratch `HOME` still writes into `/home/desktop` and reads its settings from there; pass `JAVA_TOOL_OPTIONS=-Duser.home=<scratch>` with `XDG_CONFIG_HOME` and `XDG_CACHE_HOME`, and check afterwards that nothing appeared in the desktop user's home.
+- **`pkill -f` and `pgrep -f` match their own shell** when the pattern also appears in the `bash -c` script that runs them: anchor the pattern at the interpreter (`'^[^ ]*/java .*ghidra[.]GhidraRun'`, `'^[^ ]*python[0-9.]* [^ ]*/angr-management( |$)'`) rather than writing `[a]pp`, which the script's own text can still contain. A launcher script often names itself by its real path, so `/opt/<app>` behind a link becomes `/opt/<app>-<version>` in the process list.
+- **Single-file programs that unpack themselves** (PyInstaller builds such as capa and FLOSS) unpack into `$TMPDIR`, and `/tmp` cannot run programs in a desktop: their command sets `TMPDIR=/var/tmp`.
+- **Run a virtual environment's Python through a wrapper**, not a link: `/usr/local/bin/x -> /opt/venv/bin/python` starts the system Python without the environment's packages, since Python looks for `pyvenv.cfg` beside the path it was started as. Console scripts of the environment can be linked, as their first line names the environment's Python.
+- **A plug-in server that binds every interface** and has no setting for its address (JADX AI MCP's Javalin server) is kept on the loopback interface by a preloaded library that rewrites the wildcard address of a listening `bind` to `127.0.0.1` (`::ffff:127.0.0.1` for a dual-stack socket): `reverse-engineering` builds `/usr/local/lib/re-mcp/loopback.so` from twenty lines of C and its `jadx-gui` command sets `LD_PRELOAD`. Check `/proc/net/tcp6` afterwards: a dual-stack listener shows there, not in `/proc/net/tcp`.
+
+## Options
+
+A template can offer **options**: switches on the Install form that leave parts of the image out, such as an optional application or a large toolchain. Each is a shell variable the script reads, set to `true` or `false`, and may name the MCP servers that come with it:
+
+```json
+"options": [
+  {"name": "RADARE2", "label": "radare2 and r2mcp", "description": "...", "default": true, "mcp": ["radare2"]},
+  {"name": "WINE", "label": "Wine", "description": "...", "default": false}
+]
+```
+
+- `name` is the variable, upper case letters, digits and underscores, starting with a letter; `label` is one line of at most 100 characters and `description` at most 500. `mcp` names declarations of the template's `mcp`; when the option is off, the form leaves those declarations out too, so no endpoint offers tools of a program the image lacks. A template has at most 16 options, and options belong to a template with a `script`, not to an exported merged build with `parts`.
+- The form writes the chosen values at the top of the script, after its first line, as `NAME=true` lines, and the image's saved configuration keeps that script, so **Export configuration as JSON** builds the same image again. In a merged build each template's part gets its own values, so two templates can use the same name.
+- **The script names its own defaults**, right after `set -euo pipefail`: `: "${RADARE2:=true}"`. A dashboard that predates options, or an agent that builds the template through `build_image`, then installs the defaults, and the form's lines simply come first. Check each value is `true` or `false` and refuse anything else.
+- Keep everything an option brings inside its `if [ "$NAME" = true ]` block, launchers included, and let the shared parts look for what is installed (`[ -f /usr/share/applications/<app>.desktop ]`) rather than reading the options again.
+- Build the template once with every option on and once with them off (and the defaults), and check that each declaration left in the image runs.
 
 ## Environments
 
@@ -272,6 +297,11 @@ What each template had to solve, so the next one does not find it again. The scr
 - **`go`**: `go test` and `go run` failed with "permission denied" in a desktop although the build's own check passed, because the desktop's `/tmp` is `noexec`; the `go` wrapper sets `GOTMPDIR=/var/tmp`. The Go extension finds gopls in `/usr/local/bin`; left at its defaults it would offer to install staticcheck for linting on save and govulncheck, so `go.lintOnSave` and `go.diagnostic.vulncheck` are off along with tool updates.
 - **`java`**: Temurin from Adoptium's GitHub release; Maven and Gradle find the JDK from the real path of the `java` link, so no `JAVA_HOME` is needed. A Gradle build with only the built-in `java` plugin runs offline, which makes a good check; Maven needs its plugins from Maven Central first. Red Hat's Java extension 1.58 needs JDK 25 or newer for its language server; the universal package has no Java of its own and uses `java.jdt.ls.java.home`, and a single `.java` file in a folder without a build file gets diagnostics too.
 - **`unity-dev`**: the editor is installed per project version at run time into a volume, not into the image, and the project arrives after the container exists (a transfer link into the workspace volume, or an upload without one).
+- **`reverse-engineering`**, Ghidra: GhidraMCP's plug-in loads with the project window's Utility plug-ins once the extension sits in Ghidra's own `Extensions` folder, without the "new plug-ins found" question; the user agreement, the tip of the day and What's New are the `USER_AGREEMENT=ACCEPT`, `SHOW_TIPS=false` and `GhidraShowWhatsNew=false` lines of the versioned `preferences` file. The bridge lists the plug-in's tools only from a running Ghidra, so the image records them with Ghidra opened once on an `Xvnc` of its own, and the gate starts the bridge after Ghidra. Imports need a project and no tool creates one: `ghidraRun` opens a `.gpr` it is given, and an empty project comes from a headless import whose pre-script sets `ABORT_AND_DELETE`. The plug-in also serves on a Unix socket per Ghidra in `$XDG_RUNTIME_DIR/ghidra-mcp`, whose process id tells the gate when Ghidra was opened again.
+- **`reverse-engineering`**, QEMU: no MCP server for QEMU was credible, so the template carries its own, stdlib Python only. qemu-user takes a Unix socket path for its GDB stub (`-g PATH`) and `-L` for the guest's C library (`libc6-<arch>-cross`); binfmt_misc cannot be registered in a container, so programs run through `qemu-<arch>` explicitly. Machines and background programs keep their QMP, serial and GDB sockets in `~/.local/state/qemu-mcp`, so every copy of the server sees them and they outlive it; a serial chardev with `logfile=` logs output while nobody is connected. `-display gtk` needs `qemu-system-gui`. GDB MCP's `gdb_continue` answers at once with `^running`; where the program stopped comes with the next command.
+- **`reverse-engineering`**, jadx: JADX AI MCP's plug-in loads from the home's `~/.config/jadx/plugins/dropins/`, binds every interface (hence the preloaded library above), and starts once jadx-gui has a file loaded; nothing in the server opens a file, so the gate adds `open_file`, and the server's start-up health check is why it runs only behind the gate. Closing jadx-gui with unsaved renames asks to save the project, so replacing the open file ends the process instead, and only when the agent asks for it.
+- **`reverse-engineering`**, angr-management: Qt 6 needs `libxcb-cursor0` to draw on X. Its first start asks whether to register the `angr://` URL scheme behind the splash screen, which holds up the main window and the MCP server: `prompted_for_url_scheme_registration = "true"` in `~/.config/angr-management/config.toml` answers it, a string, since the file keeps its booleans as strings. Without a file it opens a welcome window every time, which the agent's open closes; its title has an em dash that xdotool's name patterns do not match. The MCP server exists only inside the window, so the image records its tools on an `Xvnc` and `mcp-proxy` relays the window's streamable HTTP to stdio.
+- **`reverse-engineering`**, the rest: ImHex shows its welcome tour while `prev_launch_version` is missing from its settings and asks about contacting its servers until `server_contact` is set; killing it during the tour leaves crash files whose next start looks like a first one again. Detect It Easy's package lacks `libqt5concurrent5`, which its window needs, and a menu entry. Ghidra's icon is the 256 pixel PNG inside `support/ghidra.ico`, and jadx's is `logos/jadx-logo.svg` inside its jar.
 
 ## Files and publishing
 
@@ -289,3 +319,4 @@ What each template had to solve, so the next one does not find it again. The scr
 4. Fixed ports do not collide with the table above, which is updated.
 5. A live check passed against a desktop started like the manager starts one, with a screenshot looked at, and what was not verified (the GPU, a real account) is written down.
 6. `index.json`, `<id>.json`, `<id>.png` and the [[Templates]] row are in place and the dashboard's readers accept them.
+7. A template with [options](#options) names its defaults in the script, ties each option's servers to it, and was built with every option on and with the defaults, each declaration left in the image answering.

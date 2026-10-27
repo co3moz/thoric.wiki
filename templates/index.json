@@ -95,6 +95,14 @@
       "mcp": ["audacity"]
     },
     {
+      "id": "reverse-engineering",
+      "name": "Reverse engineering",
+      "description": "Ghidra with GhidraMCP, QEMU for other architectures and whole machines with its own server, GDB MCP with gdb-multiarch, and Detect It Easy, capa, FLOSS, YARA, binwalk and pwntools on the command line. Options add radare2 with r2mcp, jadx-gui with JADX AI MCP, angr-management, ImHex and Wine. The container's MCP endpoint offers the servers' tools, and each application opens on the desktop with the first tool that needs it.",
+      "tags": ["security", "reverse-engineering", "debugging", "mcp"],
+      "requires": "0.5.0",
+      "mcp": ["ghidra", "qemu", "gdb", "radare2", "jadx", "angr"]
+    },
+    {
       "id": "node",
       "name": "Node.js",
       "description": "Node.js 24 LTS with npm, pnpm and Yarn for building and testing JavaScript and TypeScript, in the /opt/node other templates share. An environment to merge with an application: no MCP server of its own, since an agent works through Thoric's terminal, command and file tools, and merged with vscode it gets VS Code's TypeScript and JavaScript code intelligence through the vscode MCP server.",
