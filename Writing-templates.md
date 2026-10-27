@@ -2,13 +2,13 @@ This page is the working manual for writing a template for the [[Templates]] lis
 
 ## What makes a template worth publishing
 
-Bilskirnir's desktops are for agents. Every container already gives an agent its screen, mouse and keyboard, windows, files, a terminal and recordings through the container's MCP endpoint, so an application that can only be driven through screenshots and clicks adds little. **A template is published when an agent can drive its application through an MCP server**: the application's own add-on, plug-in or extension, or a server that speaks to its scripting interface, so the agent reads and changes the open document, scene, page or project directly. Prefer, in this order:
+Thoric's desktops are for agents. Every container already gives an agent its screen, mouse and keyboard, windows, files, a terminal and recordings through the container's MCP endpoint, so an application that can only be driven through screenshots and clicks adds little. **A template is published when an agent can drive its application through an MCP server**: the application's own add-on, plug-in or extension, or a server that speaks to its scripting interface, so the agent reads and changes the open document, scene, page or project directly. Prefer, in this order:
 
 1. An official server from the application's makers (Mozilla's Firefox DevTools MCP, Blender's MCP server, Comfy-Org's).
 2. A community server that works against the **running** application, so what the agent does shows on the desktop and a person can watch or take over.
 3. A server that only edits files headlessly: usually not worth a desktop at all.
 
-Language toolchains are the exception: an agent builds and tests through Bilskirnir's own tools, so an environment is published without an MCP server of its own, as [Environments](#environments) below describes.
+Language toolchains are the exception: an agent builds and tests through Thoric's own tools, so an environment is published without an MCP server of its own, as [Environments](#environments) below describes.
 
 Skip an application when its server needs a patched build, a GUI step nobody can script, or an application release the container cannot install; write down why in the template's issue or this page's history rather than publishing something fragile. Fast-moving agent command lines that update themselves every few days do not belong in a template either.
 
@@ -17,17 +17,17 @@ Skip an application when its server needs a patched build, a GUI step nobody can
 **Install** on the Templates page opens a short **Build image** form; the manager then builds the image like this (one `RUN` per template when several are merged with **Merge and install**, each named after its template id):
 
 ```dockerfile
-FROM <base image, ghcr.io/co3moz/bilskirnir/ubuntu-xfce:24.04>
+FROM <base image, ghcr.io/co3moz/thoric/ubuntu-xfce:24.04>
 USER root
-COPY setup.sh /tmp/bilskirnir-setup.sh
-RUN bash /tmp/bilskirnir-setup.sh && rm /tmp/bilskirnir-setup.sh
-COPY mcp/ /etc/bilskirnir/mcp.d/          # only when the template declares MCP servers
-RUN chmod 755 /etc/bilskirnir /etc/bilskirnir/mcp.d && chmod 644 /etc/bilskirnir/mcp.d/*.json
-LABEL bilskirnir.desktop=true
+COPY setup.sh /tmp/thoric-setup.sh
+RUN bash /tmp/thoric-setup.sh && rm /tmp/thoric-setup.sh
+COPY mcp/ /etc/thoric/mcp.d/          # only when the template declares MCP servers
+RUN chmod 755 /etc/thoric /etc/thoric/mcp.d && chmod 644 /etc/thoric/mcp.d/*.json
+LABEL thoric.desktop=true
 ```
 
 - The script runs as **root**, with Docker's default network when the template's `internet` is true and no network at all when it is false. Windows line endings are converted before it runs.
-- The template's `mcp` declarations are written by the manager into `/etc/bilskirnir/mcp.d/<name>.json` after the scripts. Declare servers there rather than writing those files from the script: the manager checks them, the Templates page shows them on the card, and a merged build keeps every template's servers.
+- The template's `mcp` declarations are written by the manager into `/etc/thoric/mcp.d/<name>.json` after the scripts. Declare servers there rather than writing those files from the script: the manager checks them, the Templates page shows them on the card, and a merged build keeps every template's servers.
 - A template's `compose` runs later, once per container, not at build time. Its setup script runs through `docker exec` as the desktop user once the desktop is ready, again after a reset or a recreated container, with the container's values as environment variables (`STEP.NAME` when templates are merged). Use it for what differs per container: an account, a project, a model to download, a volume to mount.
 
 ## The container from the inside
@@ -38,8 +38,8 @@ LABEL bilskirnir.desktop=true
 | `/home/desktop` | Already exists in the base image. Per-user files go here **and** to `/etc/skel`, then `chown -R 1001:1001` what was created here. |
 | `/etc/skel` | Copied into homes created later (a recreated container, another base). |
 | `/workspace`, `/shared` | Owned by the desktop user in the base image; a natural default folder for projects an agent works on. |
-| `/etc/bilskirnir/mcp.d/` | The image's MCP server declarations, written by the build from the template's `mcp`. |
-| `~/.config/bilskirnir/mcp/` | The desktop user's own declarations; a name here replaces the image's. `bilskirnir-mcp add` writes them. |
+| `/etc/thoric/mcp.d/` | The image's MCP server declarations, written by the build from the template's `mcp`. |
+| `~/.config/thoric/mcp/` | The desktop user's own declarations; a name here replaces the image's. `thoric-mcp add` writes them. |
 | `/tmp`, `/run` | **tmpfs** in a running desktop, mounted `noexec`: everything the build put there is gone, and nothing there can be run. Fine for sockets, pipes and lock files created at run time, never for installed files, state or programs a tool builds and runs; use `/var/tmp` for those. |
 | `/run/desktop` | `XDG_RUNTIME_DIR`. PulseAudio listens on `/run/desktop/pulse/native` (`PULSE_SERVER`). |
 | `/opt/<app>` | Vendor tarballs and extracted AppImages, versioned folder plus a symlink. |
@@ -182,11 +182,11 @@ Other variations:
 - **Keep the image lean:** `apt-get install --no-install-recommends`, `apt-get clean`, `rm -rf /var/lib/apt/lists/* /root/.cache /root/.npm` and every downloaded archive.
 - Container values go to the compose, never into the image: an account, a token (`"secret": true`, then `${NAME}` in the declaration's `env`), a model name, a project path. A volume parameter with `"new_volume": true` keeps data such as downloaded models, a project or a browser profile across resets: each container gets a volume of its own unless the form picks an existing one. Leave such a parameter **not required**, so the form also offers **No volume**, and make the setup work without it (the folder then lives in the container until a reset). The default project folder is `~/workspace`, which `vscode` and `unity-dev` share.
 - **The setup runs again** after a reset or a retry: skip what is already there (`ollama list` before `ollama pull`).
-- **A compose's `timeout_seconds` is at most 3500** on Bilskirnir 0.5.0; the release that raises it to 7200 seconds is the one a longer setup must name in `requires`. The dashboard's readers accept any number, so a template over the limit installs fine and fails only when the manager builds it.
+- **A compose's `timeout_seconds` is at most 3500** on Thoric 0.5.0; the release that raises it to 7200 seconds is the one a longer setup must name in `requires`. The dashboard's readers accept any number, so a template over the limit installs fine and fails only when the manager builds it.
 
 ## Environments
 
-A language toolchain is the one kind of template published without an MCP server of its own: an agent builds and tests through Bilskirnir's terminal, command and file tools, and the template's index entry carries `"kind": "environment"`, so the Templates page shows it apart from the applications. An environment is meant to be merged with an application, most often `vscode`, so it has to be merge-safe with every template and gets no panel launcher, desktop icon or compose unless it really needs one.
+A language toolchain is the one kind of template published without an MCP server of its own: an agent builds and tests through Thoric's terminal, command and file tools, and the template's index entry carries `"kind": "environment"`, so the Templates page shows it apart from the applications. An environment is meant to be merged with an application, most often `vscode`, so it has to be merge-safe with every template and gets no panel launcher, desktop icon or compose unless it really needs one.
 
 - **Every command in `/usr/local/bin`.** The manager's command tool runs `bash -e` on the script it is given, and its terminal tool starts `bash --noprofile --norc -i`; both have only the image's `PATH` (`/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`) and read no `profile.d`, `bash.bashrc` or `/etc/environment`. Link the toolchain's commands there, or put a small wrapper there when the command needs a variable (`dotnet` turns off telemetry and the first-run banner, rustup's proxies need `RUSTUP_HOME`, `go` needs `GOTMPDIR`). A link is enough when the tool finds its home from its own real path (Go, the JDK, Maven, Gradle, npm).
 - **Commands a user installs** go where that user can write: npm's global folder is root's, so `~/.npmrc` points `npm install -g` at `~/.local`; uv's tools land in `~/.local/bin`; Cargo, Go and .NET keep their own `~/.cargo/bin`, `~/go/bin` and `~/.dotnet/tools`. Desktop terminals start non-login shells, which read `/etc/bash.bashrc`, so each environment adds its folder to `PATH` there with a line other templates can repeat (`grep -qxF` before appending).
@@ -203,7 +203,7 @@ A language toolchain is the one kind of template published without an MCP server
 Build and run it the way the manager does, then drive its server the way the manager does. On a machine with Docker:
 
 1. **Build** with the Dockerfile above under a private tag, from the same base image, with `--network default`.
-2. **Start a desktop** like the manager: `--security-opt seccomp=desktop/seccomp.json` from the Bilskirnir repository, `--tmpfs /run:rw,nosuid,size=128m --tmpfs /tmp:rw,nosuid,size=512m` (Docker adds `noexec`), `--shm-size 1g`, `-e DESKTOP_GPU=false`, no network unless the test needs it, and wait for the container's health to be `healthy`. For the GPU add `-e DESKTOP_GPU=true --gpus all --device /dev/dxg --mount type=bind,src=/usr/lib/wsl,dst=/usr/lib/wsl,readonly` on a WSL host.
+2. **Start a desktop** like the manager: `--security-opt seccomp=desktop/seccomp.json` from the Thoric repository, `--tmpfs /run:rw,nosuid,size=128m --tmpfs /tmp:rw,nosuid,size=512m` (Docker adds `noexec`), `--shm-size 1g`, `-e DESKTOP_GPU=false`, no network unless the test needs it, and wait for the container's health to be `healthy`. For the GPU add `-e DESKTOP_GPU=true --gpus all --device /dev/dxg --mount type=bind,src=/usr/lib/wsl,dst=/usr/lib/wsl,readonly` on a WSL host.
 3. **Speak MCP over `docker exec`** with exactly the user, folder and variables above, line by line JSON-RPC: `initialize`, `notifications/initialized`, `tools/list`, then real tool calls. Check, in order:
    - the tool list arrives while the application is closed, and the application is still closed afterwards;
    - the first tool call opens the application on the desktop and does real work in it (create a part, run an algorithm, read the open page), the second reuses it;
@@ -244,7 +244,7 @@ server.stdin.close(); server.wait(timeout=30)
    docker exec -i --user 1001:1001 --workdir /home/desktop --env HOME=/home/desktop --env DISPLAY=:0 \
      --env PULSE_SERVER=unix:/run/desktop/pulse/native --env XDG_RUNTIME_DIR=/run/desktop \
      CONTAINER timeout --signal=TERM --kill-after=5s 600s bash -c \
-     'script=$(mktemp /tmp/bilskirnir-exec.XXXXXX) && cat >"$script" && exec 3<"$script" && rm -f -- "$script" && exec bash -e /dev/fd/3 </dev/null' \
+     'script=$(mktemp /tmp/thoric-exec.XXXXXX) && cat >"$script" && exec 3<"$script" && rm -f -- "$script" && exec bash -e /dev/fd/3 </dev/null' \
      < check.sh
    ```
 
@@ -259,7 +259,7 @@ What each template had to solve, so the next one does not find it again. The scr
 - **`firefox`**: Firefox has had no CDP since 141; automation is Marionette (`--marionette`, 2828) plus WebDriver BiDi (`--remote-debugging-port`, 9333 here because chrome-mcp has 9222). Mozilla's server attaches with `--connect-existing`. Only one Marionette session at a time, so a second endpoint's calls wait until the first agent's session ends. Selenium Manager would download drivers at run time: install geckodriver in `PATH` and set `SE_OFFLINE=true`. Ubuntu's `firefox` is a snap; the ESR tarball's window class is `firefox-esr`. Register as `x-www-browser` without `--set`, so a merged Chrome, which uses `--set`, stays the default whichever script runs first.
 - **`vscode`**: VS Code has no MCP server of its own (only a client). The VS Code MCP Bridge extension listens on a Unix socket per workspace folder in `~/.local/share/yutengjing-vscode-mcp/`, a folder it never creates itself: a window that opens before it exists never listens until it is reloaded, so the image creates it in every home. TypeScript reports diagnostics only for files open in an editor; open first, then ask. `code <folder>` from `docker exec` joins the running VS Code, since both use `XDG_RUNTIME_DIR=/run/desktop`.
 - **`office`**: Thunderbird 158 keeps profiles in `~/.config/thunderbird`. A new profile opens an Account Hub; declaring the Local Folders account in `defaults/pref` skips it and gives the tools folders to work in (`mail.provider.suppress_dialog_on_startup` would skip creating Local Folders too). The unsigned add-on installs by policy (`force_installed` from a `file://` URL, `updates_disabled`). Tool failures come back as an ordinary result with an `error` field. Thunderbird MCP depends on Experiment APIs; if Thunderbird's release channel ever turns them off, the build's tool-list recording fails, and the ESR is the way out.
-- **`blender`**: the add-on needs online access allowed in the preferences, since its socket counts as network use. Its own screenshot tools read the OpenGL front buffer and return black without a GPU; Bilskirnir's `screenshot` shows the window there.
+- **`blender`**: the add-on needs online access allowed in the preferences, since its socket counts as network use. Its own screenshot tools read the OpenGL front buffer and return black without a GPU; Thoric's `screenshot` shows the window there.
 - **`freecad`**: FreeCAD 1.1 keeps settings in `~/.config/FreeCAD/v1-1/` and `~/.local/share/FreeCAD/v1-1/`, not `~/.FreeCAD`. The AppImage's `AppRun freecadcmd` is headless FreeCAD. FreeCAD MCP's add-on starts its RPC server only with `auto_start_rpc` in its settings file, which the `freecad` wrapper writes before every start; `get_view` renders offscreen and works without a GPU.
 - **`qgis`**: the plug-in goes into the system plug-in folder and its settings into `qgis_global_settings.ini`, so every profile has them. Without `fonts-open-sans` QGIS tries to download the font at every start. Readiness comes from a `--code` start-up script, not the port.
 - **`kicad`**: KiCad 10's setup wizard blocks the IPC API until `kicad_common.json`, all three global library tables (including an empty `design-block-lib-table`) and the update and data collection answers exist. The API socket is `/tmp/kicad/api.sock`; a second KiCad serves on another socket that Konnect does not look for, so one KiCad at a time. Live board tools need the board open in the standalone PCB editor.
@@ -279,7 +279,7 @@ What each template had to solve, so the next one does not find it again. The scr
 - `templates/index.json` gets an entry with `id`, `name`, a `description` of at most 500 characters, up to 8 `tags` (add `mcp` when the template declares servers, `toolchain` for a language toolchain), `"kind": "environment"` for an environment, `"requires": "0.5.0"` or later when it declares MCP servers, and `mcp` naming them.
 - `templates/<id>.png` is a 256 by 256 icon in the list's style: a rounded square of one colour with a white pictogram, no application logo.
 - Add a row to the table on [[Templates]] saying what the image contains, what its MCP server offers, how the application opens, and anything a user must know (a version variable at the top of the script, a tool that is text-only, a limitation without the GPU).
-- Keep each file's line endings as they are, commit and push. GitHub serves the files with a five-minute cache; fetch them back from `raw.githubusercontent.com/wiki/co3moz/bilskirnir/templates/` to confirm.
+- Keep each file's line endings as they are, commit and push. GitHub serves the files with a five-minute cache; fetch them back from `raw.githubusercontent.com/wiki/co3moz/thoric/templates/` to confirm.
 
 ## Checklist
 
