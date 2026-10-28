@@ -136,7 +136,7 @@ Other variations:
 
 ## Scripting habits
 
-- Start with `#!/usr/bin/env bash`, a comment saying what the image is and how its MCP server is reached, `set -euo pipefail` and `export DEBIAN_FRONTEND=noninteractive`. Print `echo "==> Step"` before each step and end with `echo "==> Done: <versions>"`, so the build log reads as a summary.
+- Start with `#!/usr/bin/env bash`, a comment saying what the image is and how its MCP server is reached, `set -euo pipefail` and `export DEBIAN_FRONTEND=noninteractive`. Print `echo "THORIC_STAGE=<i>/<n> <Step>"` as each step begins and end with `echo "==> Done: <versions>"`, so the build's panel follows the script and its log reads as a summary ([Progress](#progress)).
 - **Pin what the agent's tools depend on.** Versions are variables at the top with a comment saying what they pin and how to change them. MCP servers and their add-ons are always pinned (`pip install pkg==1.2.3`, `npm install pkg@1.2.3`, a git tag and its commit, a release asset), because their tools and options change between releases. An application may follow its vendor's current release only when its server is known to cover every release the vendor ships (office's Thunderbird), or a stable line (`firefox` takes the newest ESR and refuses one older than the server needs).
 - **Pin the server's own dependencies too** when it declares them as ranges: name the exact versions beside it in the same `npm install` (`@modelcontextprotocol/sdk@1.30.0 zod@4.4.3`), so a later build resolves the same code. Leave out heavy optional extras with `pip install --no-deps` plus the dependencies you do want (Audacity-MCP without faster-whisper saves gigabytes).
 - **Check downloads.** Fetch the vendor's checksum file and run `sha256sum -c`; use `curl -fSL --retry 5`. Where the vendor publishes none: GitHub records a digest for every release asset (`gh api repos/OWNER/REPO/releases/tags/TAG --jq '.assets[] | .name, .digest'`), Open VSX serves a `.sha256` beside each extension, and a git checkout can be checked against its commit hash. Write the value into the script.
@@ -207,7 +207,42 @@ A template can offer **options**: switches on the Install form that leave parts 
 - The form writes the chosen values at the top of the script, after its first line, as `NAME=true` lines, and the image's saved configuration keeps that script, so **Export configuration as JSON** builds the same image again. In a merged build each template's part gets its own values, so two templates can use the same name.
 - **The script names its own defaults**, right after `set -euo pipefail`: `: "${RADARE2:=true}"`. A dashboard that predates options, or an agent that builds the template through `build_image`, then installs the defaults, and the form's lines simply come first. Check each value is `true` or `false` and refuse anything else.
 - Keep everything an option brings inside its `if [ "$NAME" = true ]` block, launchers included, and let the shared parts look for what is installed (`[ -f /usr/share/applications/<app>.desktop ]`) rather than reading the options again.
+- Give the block's `else` branch a `THORIC_SKIP` line for each step the option brings, so the steps keep their numbers whichever options are chosen ([Progress](#progress)).
 - Build the template once with every option on and once with them off (and the defaults), and check that each declaration left in the image runs.
+
+## Progress
+
+A build's job panel shows which step of each template's script runs and how much of the build is done, and once the build ends, the steps each script ran and left out, when the script names its steps. A line of output that is exactly `THORIC_STAGE=<i>/<n> <label>` says the script begins the i-th of its n steps, and `THORIC_SKIP=<i>/<n> <label>` that it leaves the i-th out:
+
+```bash
+echo "THORIC_STAGE=1/4 Libraries"
+apt-get update
+apt-get install -y --no-install-recommends ...
+
+echo "THORIC_STAGE=2/4 Ghidra $GHIDRA_VERSION"
+...
+
+if [ "$WINE" = true ]; then
+  echo "THORIC_STAGE=3/4 Wine"
+  ...
+else
+  echo "THORIC_SKIP=3/4 Wine"
+fi
+
+echo "THORIC_STAGE=4/4 Cleanup"
+apt-get clean
+rm -rf /var/lib/apt/lists/* /root/.cache /root/.npm
+echo "==> Done: Ghidra $GHIDRA_VERSION; options WINE=$WINE"
+```
+
+- **A marker is the whole line**, printed with `echo` as its step begins, before the step's first command, so the panel names the step that runs rather than the one that ended. Nothing may come before or after it on the line, and a line that only lands in a file, such as one inside a heredoc, is not seen. The first marker comes before the first command that takes time, such as `apt-get update`; the version variables and functions above it take no time.
+- **A step is what a person watching the build wants named**: a package install, a download with its check, a server with its gate, a tool-list recording, the launchers, the cleanup. The published templates number the `==> Step` lines they used to print. The `==> Done: <versions>` line after the last step is not a step and stays as it is.
+- **Count the template's own steps.** A merged build follows each template's script on its own, and a compose each of its steps, so a template's numbers never depend on what it is merged with: `n` is the number of steps in this script, and the last marker is `<n>/<n>`.
+- **The same numbers whichever options are chosen.** A step that an [option](#options) turns off prints `THORIC_SKIP` with its own number and label in the `else` branch of the option's block, one line for each of the option's steps, so the panel lists it as left out and the steps after it keep their numbers. The same goes for a step a compose value turns off: `ollama`'s setup skips its downloads when no model is named.
+- **Labels are short English**, one line of at most 120 characters, saying what the step installs or sets up, with its version variable when it has one (`Blender $BLENDER_VERSION`). They stay in the job log as printed.
+- **Each number once, in order.** A step only moves forward: a repeated or earlier number changes nothing, so keep markers out of loops and out of functions that run more than once. A number the script jumps over counts as skipped without being listed, so print `THORIC_SKIP` rather than leaving a number out.
+- **A compose's setup script** names its steps the same way when it has more than one that matters (`ollama`: the models folder, then the models; `unity-dev`: storage, settings, persistent folders, the project, the license). A setup of one step needs none.
+- Releases up to 0.8.2 print the lines in the log like any other, so the markers need no `requires`. A script without them is still followed, by the furthest of its top-level lines it reached, which says little while one long `apt-get install` runs. Thoric's [API guide](https://github.com/co3moz/thoric/blob/master/docs/API.md#script-progress) describes what the manager reports.
 
 ## Environments
 
@@ -320,3 +355,4 @@ What each template had to solve, so the next one does not find it again. The scr
 5. A live check passed against a desktop started like the manager starts one, with a screenshot looked at, and what was not verified (the GPU, a real account) is written down.
 6. `index.json`, `<id>.json`, `<id>.png` and the [[Templates]] row are in place and the dashboard's readers accept them.
 7. A template with [options](#options) names its defaults in the script, ties each option's servers to it, and was built with every option on and with the defaults, each declaration left in the image answering.
+8. The build script names its steps with `THORIC_STAGE`, and so does a setup script of several steps; each step an option or a value leaves out prints `THORIC_SKIP`, and every step keeps its number whichever options are chosen ([Progress](#progress)).
