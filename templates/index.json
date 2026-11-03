@@ -6,6 +6,7 @@
       "description": "Microsoft's code editor with Git and the VS Code MCP Bridge. Opens with one click from the panel or the desktop, and code . works in a terminal, without WSL, keyring, sign-in, trust or welcome prompts. The container's MCP endpoint gives an agent the editor's diagnostics, symbols, references, renames and commands; VS Code opens with the first tool that needs it. A new container asks for the name and email your commits use.",
       "tags": ["development", "editor", "mcp"],
       "requires": "0.5.0",
+      "architectures": ["amd64", "arm64"],
       "mcp": ["vscode"]
     },
     {
@@ -44,7 +45,8 @@
       "id": "godot",
       "name": "Godot Engine",
       "description": "The Godot game engine, the official build from its GitHub release. Opens with one click from the panel or the desktop, and godot runs a project, its tests or a headless export from a terminal or an agent's script.",
-      "tags": ["development", "games", "godot"]
+      "tags": ["development", "games", "godot"],
+      "architectures": ["amd64", "arm64"]
     },
     {
       "id": "firefox",
@@ -52,6 +54,7 @@
       "description": "Firefox ESR with Mozilla's Firefox DevTools MCP server. An agent drives a Firefox profile of its own by page snapshots, clicks and forms, and reads its console, network, debugger and profiler. It opens on the desktop with the first tool that needs it, and signing in there by hand gives the agent the same session. The image declares the server, so the container's MCP endpoint offers its tools; nothing is published on a port.",
       "tags": ["browser", "internet", "mcp", "automation"],
       "requires": "0.5.0",
+      "architectures": ["amd64", "arm64"],
       "mcp": ["firefox"]
     },
     {
@@ -60,6 +63,7 @@
       "description": "FreeCAD, the official release from GitHub, with the FreeCAD MCP server. Opens with one click from the panel or the desktop without the first-start setup, and freecadcmd runs scripts from a terminal. The image declares the server, so the container's MCP endpoint offers its tools for parts, Python in FreeCAD, headless scripts and views; FreeCAD opens with the first tool that needs it.",
       "tags": ["cad", "3d", "engineering", "mcp"],
       "requires": "0.5.0",
+      "architectures": ["amd64", "arm64"],
       "mcp": ["freecad"]
     },
     {
@@ -85,6 +89,7 @@
       "description": "Ollama serving local language models in the container, with houtini-lm as its MCP server: an agent hands chat, code and embedding work to a local model. The setup pulls the models it names into a volume, Ollama starts with the first tool that needs it, and a GPU container runs the models through CUDA.",
       "tags": ["ai", "llm", "mcp"],
       "requires": "0.5.0",
+      "architectures": ["amd64", "arm64"],
       "mcp": ["ollama"]
     },
     {
@@ -108,42 +113,48 @@
       "name": "Node.js",
       "description": "Node.js 24 LTS with npm, pnpm and Yarn for building and testing JavaScript and TypeScript, in the /opt/node other templates share. An environment to merge with an application: no MCP server of its own, since an agent works through Thoric's terminal, command and file tools, and merged with vscode it gets VS Code's TypeScript and JavaScript code intelligence through the vscode MCP server.",
       "tags": ["javascript", "typescript", "toolchain"],
-      "kind": "environment"
+      "kind": "environment",
+      "architectures": ["amd64", "arm64"]
     },
     {
       "id": "python",
       "name": "Python with uv",
       "description": "Python 3.12 from Ubuntu with uv, Astral's project and package manager, and the headers and compiler for packages without wheels. An environment to merge with an application: no MCP server of its own, since an agent creates environments, installs, runs and tests through Thoric's terminal, command and file tools, and merged with vscode it gets Python code intelligence from basedpyright through the vscode MCP server.",
       "tags": ["python", "toolchain"],
-      "kind": "environment"
+      "kind": "environment",
+      "architectures": ["amd64", "arm64"]
     },
     {
       "id": "dotnet",
       "name": ".NET SDK",
       "description": "The .NET 10 SDK, Microsoft's build checked against its SHA-512, for building, testing and running C#, F# and Visual Basic, without telemetry or first-run prompts. An environment to merge with an application: no MCP server of its own, since an agent restores, builds and tests through Thoric's terminal, command and file tools, and merged with vscode it gets C# code intelligence from C# for VS Code through the vscode MCP server.",
       "tags": ["csharp", "dotnet", "toolchain"],
-      "kind": "environment"
+      "kind": "environment",
+      "architectures": ["amd64", "arm64"]
     },
     {
       "id": "rust",
       "name": "Rust",
       "description": "Rust 1.99 through rustup, with Cargo, Clippy, rustfmt, rust-analyzer, the standard library's sources and the C toolchain Rust links with. An environment to merge with an application: no MCP server of its own, since an agent builds, lints and tests through Thoric's terminal, command and file tools, and merged with vscode it gets Rust code intelligence from rust-analyzer through the vscode MCP server.",
       "tags": ["rust", "toolchain"],
-      "kind": "environment"
+      "kind": "environment",
+      "architectures": ["amd64", "arm64"]
     },
     {
       "id": "go",
       "name": "Go",
       "description": "Go 1.27 and gopls, checked against their published checksums, for building and testing Go modules, set up so go run and go test work although a desktop's /tmp cannot run programs. An environment to merge with an application: no MCP server of its own, since an agent builds, vets and tests through Thoric's terminal, command and file tools, and merged with vscode it gets Go code intelligence from gopls through the vscode MCP server.",
       "tags": ["go", "toolchain"],
-      "kind": "environment"
+      "kind": "environment",
+      "architectures": ["amd64", "arm64"]
     },
     {
       "id": "java",
       "name": "Java (Temurin JDK)",
       "description": "Eclipse Temurin JDK 25, the current long-term support release, with Maven and Gradle, each checked against its published checksum, for building and testing Java and other JVM projects. An environment to merge with an application: no MCP server of its own, since an agent builds and tests through Thoric's terminal, command and file tools, and merged with vscode it gets Java code intelligence from Red Hat's Java extension through the vscode MCP server.",
       "tags": ["java", "jvm", "toolchain"],
-      "kind": "environment"
+      "kind": "environment",
+      "architectures": ["amd64", "arm64"]
     }
   ]
 }
